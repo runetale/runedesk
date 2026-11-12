@@ -22,6 +22,9 @@ you reach a device, you can control it.
 | Who may connect | Anyone with the ID and password | Devices allowed by your runetale ACL policy; the host also checks with its own `runetaled` that the source IP is a runetale peer |
 | Passwords | Permanent / one-time password | None (optional "Ask before connecting" approval on the host) |
 | Clipboard | Shared | Disabled at build time (`no-clipboard`) |
+| Chat / recording | Available | Removed (chat would get around the disabled clipboard; recording leaves a copy of the screen on the controller) |
+| File transfer | Permission on the host | Only over TCP 21119, so the runetale ACL decides who may transfer files |
+| Session start | Windowed | Full screen, in privacy mode where the host supports it (Windows) |
 | Servers / updates | Public servers, update check, NAT test | No rendezvous, relay, NAT test or update check |
 
 ### runetale integration
@@ -41,6 +44,14 @@ you reach a device, you can control it.
 
   ```json
   {"name": "runedesk", "src": [...], "dst": [...], "ports": "21118", "ip_proto": ["tcp"]}
+  ```
+
+  File transfer sessions connect to TCP 21119 instead, and the host accepts
+  only file transfer there (and none on 21118). Allow 21119 only for the
+  devices or users that may transfer files, for example administrators:
+
+  ```json
+  {"name": "runedesk-files", "src": [...], "dst": [...], "ports": "21119", "ip_proto": ["tcp"]}
   ```
 
 ### Build features
