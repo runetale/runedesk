@@ -44,6 +44,7 @@ CloseApplications=force
 [Files]
 Source: "{#SourceDir}\runedesk.exe"; DestDir: "{tmp}\runedesk"; Flags: ignoreversion
 Source: "{#SourceDir}\sciter.dll"; DestDir: "{tmp}\runedesk"; Flags: ignoreversion
+Source: "{#SourceDir}\WindowInjection.dll"; DestDir: "{tmp}\runedesk"; Flags: ignoreversion
 
 [Run]
 Filename: "{tmp}\runedesk\runedesk.exe"; Parameters: "--silent-install"; StatusMsg: "Installing RuneDesk..."; Flags: runhidden waituntilterminated

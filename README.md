@@ -110,6 +110,11 @@ The Sciter runtime ships next to the binary: `libsciter.dylib` (macOS, in
 this repo) or `sciter.dll` (Windows, from the
 [Sciter SDK](https://github.com/c-smile/sciter-sdk)).
 
+On Windows, privacy mode also needs `WindowInjection.dll` next to the binary
+(the window that covers the host's screen). The release workflow builds it
+from [RustDeskTempTopMostWindow](https://github.com/rustdesk-org/RustDeskTempTopMostWindow);
+without it sessions still work, but the host's screen is not hidden.
+
 ## Release
 
 Releases are built by [`.github/workflows/release.yml`](.github/workflows/release.yml):

@@ -1,7 +1,7 @@
 <!--
   RuneDesk MSI (WiX v6), for managed deployment (Intune, GPO, msiexec /qn).
 
-    wix build res/windows/RuneDesk.wxs -arch x64 -d Version=0.1.2 -d SourceDir=<dir with runedesk.exe, sciter.dll> -o RuneDesk.msi
+    wix build res/windows/RuneDesk.wxs -arch x64 -d Version=0.1.2 -d SourceDir=<dir with runedesk.exe, sciter.dll, WindowInjection.dll> -o RuneDesk.msi
 
   Windows Installer owns the files, shortcuts and the Add/Remove Programs
   entry. RuneDesk itself sets up the rest with the same commands its own
@@ -53,6 +53,10 @@
       </Component>
       <Component Id="SciterDll" Bitness="always64">
         <File Id="SciterDll" Source="$(SourceDir)\sciter.dll" KeyPath="yes" />
+      </Component>
+      <!-- The window that covers the screen in privacy mode. -->
+      <Component Id="WindowInjectionDll" Bitness="always64">
+        <File Id="WindowInjectionDll" Source="$(SourceDir)\WindowInjection.dll" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 

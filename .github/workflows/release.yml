@@ -26,6 +26,11 @@ env:
   VCPKG_COMMIT: ec48c11eae9448c8c6e7739d93e06fa2433aa95f
   SCITER_SDK_COMMIT: f33df075d9eb2f8d252cb88f1b2c8096e56197ed
   SCITER_DLL_SHA256: 4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56
+  # github.com/rustdesk-org/RustDeskTempTopMostWindow (MIT): the window that
+  # covers the screen in privacy mode. This is the one-window revision that
+  # src/privacy_mode/win_topmost_window.rs drives; later ones open a window
+  # per monitor and are shown and hidden with messages instead.
+  TOPMOST_WINDOW_COMMIT: 5dac929649e0bf15e975642d76fb780a80ad4881
   FEATURES: no-clipboard,inline
   # libgit2 fails TLS to GitHub on the macOS 26 runners; let cargo use git.
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
@@ -198,6 +203,30 @@ jobs:
           $hash = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower()
           if ($hash -ne $env:SCITER_DLL_SHA256) { Write-Error "sciter.dll sha256 $hash"; exit 1 }
 
+      # Privacy mode injects this DLL into RuntimeBroker_runedesk.exe to cover
+      # the screen; without it next to runedesk.exe privacy mode cannot turn
+      # on. Built from source, with the window renamed to the one RuneDesk
+      # looks for (PRIVACY_WINDOW_NAME) and the CRT linked statically like
+      # runedesk.exe, so the host needs no VC++ redistributable.
+      - name: WindowInjection.dll
+        shell: pwsh
+        run: |
+          git clone -q https://github.com/rustdesk-org/RustDeskTempTopMostWindow topmost
+          git -C topmost checkout -q $env:TOPMOST_WINDOW_COMMIT
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $wanted = (Select-String -Path src\privacy_mode\win_topmost_window.rs -Pattern 'const PRIVACY_WINDOW_NAME.*"(\w+)"').Matches[0].Groups[1].Value
+          $src = "topmost\WindowInjection\dllmain.cpp"
+          $code = Get-Content $src -Raw
+          if (-not $wanted -or -not $code.Contains('"RustDeskPrivacyWindow"')) { Write-Error "privacy window name not found"; exit 1 }
+          Set-Content $src $code.Replace('RustDeskPrivacyWindow', $wanted) -NoNewline
+
+          $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          $env:_CL_ = "/MT"
+          & $msbuild topmost\WindowInjection\WindowInjection.vcxproj -nologo -v:minimal -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v143 "-p:OutDir=$PWD\topmost\out/"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item topmost\out\WindowInjection.dll target\release\
+
       - name: Setup DigiCert KeyLocker
         if: env.SIGN == 'true'
         uses: digicert/code-signing-software-trust-action@v1
@@ -207,10 +236,10 @@ jobs:
         shell: bash
         run: echo "${{ secrets.SM_CLIENT_CERT_FILE_B64 }}" | base64 --decode > /d/Certificate_pkcs12.p12
 
-      - name: Sign runedesk.exe and sciter.dll
+      - name: Sign runedesk.exe and its DLLs
         if: env.SIGN == 'true'
         shell: pwsh
-        run: ./scripts/sign-windows.ps1 target\release\runedesk.exe target\release\sciter.dll
+        run: ./scripts/sign-windows.ps1 target\release\runedesk.exe target\release\sciter.dll target\release\WindowInjection.dll
 
       # smctl only prints "FAILED"; the reason is in its log. Print error
       # lines only, since the full log can contain secrets.
